@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Advanced Heart Platformer 💖</title>
+<style>
+  body {
+    margin: 0;
+    background: linear-gradient(to bottom, #ff9a9e, #fad0c4);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    font-family: 'Comic Sans MS', cursive, sans-serif;
+  }
+  canvas {
+    border: 4px solid #ff4f79;
+    background-color: #fff;
+    display: block;
+  }
+  #info {
+    margin-top: 10px;
+    font-size: 20px;
+    color: #fff;
+    text-shadow: 1px 1px #ff4f79;
+  }
+  #message {
+    margin-top: 10px;
+    font-size: 24px;
+    color: #fff;
+    text-shadow: 2px 2px #ff4f79;
+  }
+</style>
+</head>
+<body>
+<canvas id="game" width="1000" height="500"></canvas>
+<div id="info">Love Notes Collected: 0 / 8</div>
+<div id="message"></div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+
+const gravity = 0.8;
+const player = {
+  x: 50,
+  y: 450,
+  width: 30,
+  height: 30,
+  vx: 0,
+  vy: 0,
+  speed: 5,
+  jumping: false
+};
+
+// Platforms: x, y, width, height, type ('static' or 'moving'), optional speed and direction
+const platforms = [
+  {x:0, y:480, width:1000, height:20, type:'static'},
+  {x:100, y:400, width:150, height:20, type:'static'},
+  {x:300, y:350, width:120, height:20, type:'moving', speed:2, dir:1},
+  {x:500, y:300, width:100, height:20, type:'moving', speed:1.5, dir:1},
+  {x:700, y:250, width:150, height:20, type:'static'},
+  {x:900, y:200, width:80, height:20, type:'moving', speed:2.5, dir:-1},
+  {x:400, y:450, width:120, height:20, type:'static'},
+  {x:650, y:400, width:100, height:20, type:'moving', speed:2, dir:-1},
+];
+
+// Love notes: x, y, collected, message
+const notes = [
+  {x:130, y:370, collected:false, message:"You light up my life! ✨"},
+  {x:320, y:320, collected:false, message:"Your smile melts me 😊"},
+  {x:510, y:270, collected:false, message:"I love your laugh ❤️"},
+  {x:720, y:220, collected:false, message:"Every moment with you is magic ✨"},
+  {x:920, y:170, collected:false, message:"Forever yours 💖"},
+  {x:420, y:420, collected:false, message:"You make my heart skip a beat 💓"},
+  {x:670, y:370, collected:false, message:"I’m lucky to have you 😘"},
+  {x:750, y:230, collected:false, message:"Love you endlessly 💖"},
+];
+
+let collected = 0;
+
+// Background floating hearts
+const hearts = Array.from({length:15}, () => ({
+  x: Math.random()*canvas.width,
+  y: Math.random()*canvas.height,
+  size: Math.random()*10+5,
+  speed: Math.random()*0.5+0.2
+}));
+
+// Controls
+const keys = {};
+document.addEventListener('keydown', e => keys[e.key] = true);
+document.addEventListener('keyup', e => keys[e.key] = false);
+
+function update() {
+  // Horizontal movement
+  if(keys['ArrowLeft']) player.vx = -player.speed;
+  else if(keys['ArrowRight']) player.vx = player.speed;
+  else player.vx = 0;
+
+  // Jump
+  if(keys['ArrowUp'] && !player.jumping){
+    player.vy = -15;
+    player.jumping = true;
+  }
+
+  // Apply gravity
+  player.vy += gravity;
+  player.x += player.vx;
+  player.y += player.vy;
+
+  // Platforms collision
+  platforms.forEach(p => {
+    // Move moving platforms
+    if(p.type === 'moving'){
+      p.x += p.speed * p.dir;
+      if(p.x < 0 || p.x + p.width > canvas.width) p.dir *= -1;
+    }
+    // Collision
+    if(player.x < p.x + p.width &&
+       player.x + player.width > p.x &&
+       player.y + player.height < p.y + p.height &&
+       player.y + player.height > p.y &&
+       player.vy >= 0){
+      player.y = p.y - player.height;
+      player.vy = 0;
+      player.jumping = false;
+    }
+  });
+
+  // Keep inside canvas
+  if(player.x < 0) player.x = 0;
+  if(player.x + player.width > canvas.width) player.x = canvas.width - player.width;
+  if(player.y + player.height > canvas.height) {
+    player.y = canvas.height - player.height;
+    player.vy = 0;
+    player.jumping = false;
+  }
+
+  // Collect love notes
+  notes.forEach(note => {
+    if(!note.collected &&
+       player.x < note.x + 20 &&
+       player.x + player.width > note.x &&
+       player.y < note.y + 20 &&
+       player.y + player.height > note.y){
+      note.collected = true;
+      collected++;
+      document.getElementById("info").textContent = `Love Notes Collected: ${collected} / ${notes.length}`;
+      document.getElementById("message").textContent = note.message;
+    }
+  });
+
+  if(collected === notes.length){
+    document.getElementById("message").textContent = "You collected all my love! 💖 I adore you!";
+  }
+
+  // Update floating hearts
+  hearts.forEach(h => {
+    h.y -= h.speed;
+    if(h.y < -h.size) h.y = canvas.height + h.size;
+  });
+}
+
+function draw() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // Draw floating hearts background
+  ctx.fillStyle = "#ff4f79";
+  hearts.forEach(h => {
+    ctx.beginPath();
+    ctx.arc(h.x, h.y, h.size, 0, Math.PI*2);
+    ctx.fill();
+  });
+
+  // Draw platforms
+  ctx.fillStyle = '#ff4f79';
+  platforms.forEach(p => ctx.fillRect(p.x, p.y, p.width, p.height));
+
+  // Draw player
+  ctx.fillText("💖", player.x, player.y + player.height);
+
+  // Draw love notes
+  ctx.font = "25px Comic Sans MS";
+  notes.forEach(note => {
+    if(!note.collected) ctx.fillText("💌", note.x, note.y + 20);
+  });
+}
+
+function gameLoop() {
+  update();
+  draw();
+  requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+</script>
+</body>
+</html>
